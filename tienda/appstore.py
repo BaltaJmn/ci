@@ -102,6 +102,12 @@ def api(method, path, body=None):
             if intento < 2 and (e.code >= 500 or (e.code == 409 and "STATE_ERROR" in cuerpo)):
                 time.sleep(30 * (intento + 1)); continue
             sys.exit(f"{method} {path} -> {e.code}: {cuerpo[:1500]}")
+        except OSError:
+            # A connection reset or timeout (3-12-2026, Tilewell 1.11 half sent). Not for POST: it may have
+            # created the thing before the reset, and a second one is a duplicate.
+            if method == "POST" or intento >= 4:
+                raise
+            time.sleep(10 * (intento + 1))
     return json.loads(out) if out else {}
 
 
@@ -225,7 +231,16 @@ def upload(kind, relationships, path, attrs=None):
     for op in r["attributes"]["uploadOperations"]:
         req = urllib.request.Request(op["url"], data=data[op["offset"]:op["offset"] + op["length"]], method=op["method"],
                                      headers={h["name"]: h["value"] for h in op["requestHeaders"]})
-        urllib.request.urlopen(req, timeout=300).read()
+        for intento in range(5):      # a part is a plain PUT: sending it again after a reset is safe
+            try:
+                urllib.request.urlopen(req, timeout=300).read()
+                break
+            except urllib.error.HTTPError:
+                raise
+            except OSError:
+                if intento == 4:
+                    raise
+                time.sleep(10 * (intento + 1))
     # Event screenshots take no checksum.
     done = {"uploaded": True} if kind == "appEventScreenshots" else {
         "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}
