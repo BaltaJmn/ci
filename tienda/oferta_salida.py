@@ -24,6 +24,7 @@ OFERTAS = {  # clave de RevenueCat: (bundle, de por vida sin el bundle, esta en 
     "mood": ("com.baltajmn.mood", "mood_pro", True, "8.99", "7.99"),
     "drumwell": ("com.baltajmn.drumwell", "pro_lifetime", False, "7.99", "7.99"),
     "tilewell": ("com.baltajmn.tilewell", "pro_lifetime", False, "17.99", "17.99"),
+    "kinnor": ("com.baltajmn.kinnor", "pro_lifetime", False, "11.99", "11.99"),
     "clearwell": ("com.baltajmn.clearwell", "pro", False, "2.99", "2.99"),     # 4,99 desde el 4-12-2026 (si del usuario)
 }
 NOTE = ("Discounted one-time purchase (40% off the regular lifetime plan). It is offered once, right after the user closes "
