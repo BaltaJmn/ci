@@ -3,6 +3,8 @@
 
     precios_pais.py [--dry] [<bundle> ...]    sin apps: todas las de la cuenta de App Store y las de PLAY
     precios_pais.py --tabla                    rehace precios_pais.json con los datos del Banco Mundial
+    precios_pais.py [--dry] --solo=<productId> <bundle>   solo ese producto de App Store (alta de uno nuevo): sin
+                                               --solo toca TODOS los de la app (6-12: el alta de Tutor bajo tambien Pro en Colombia)
 
 Factor de un pais: raiz cuadrada de su nivel de precios (factor PPA / tipo de cambio, Banco Mundial, EE. UU. = 1), en pasos
 de 0,05 entre 0,35 y 1; desde 0,85 se queda en 1. La raiz suaviza: Mexico 0,54 da 0,75 e India 0,23 da 0,5, asi quien ya
@@ -27,6 +29,7 @@ PLAY = ("com.baltajmn.flowtime", "com.baltajmn.color", "com.baltajmn.habit", "co
         "com.baltajmn.bullet", "com.baltajmn.test4test", "com.baltajmn.sleeper", "com.baltajmn.drumwell",
         "com.baltajmn.tilewell")
 A3 = {v: k for k, v in A2.items()}
+SOLO = None
 MUESTRA = ("MEX", "BRA", "IND", "TUR", "JPN", "ARG")
 
 
@@ -158,6 +161,8 @@ def apple(bundle, dry):
              for s in A.get_all(f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50")
              if s["attributes"]["state"] not in ("DEVELOPER_REMOVED_FROM_SALE", "REMOVED_FROM_SALE", "REJECTED")]
     for fn, x in todo:
+        if SOLO and x["attributes"]["productId"] != SOLO:
+            continue
         try:
             fn(x, dry)
         except SystemExit as e:
@@ -222,10 +227,11 @@ if __name__ == "__main__":
         tabla()
         sys.exit()
     dry = "--dry" in sys.argv
+    SOLO = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--solo=")), None)
     apps = [x for x in sys.argv[1:] if not x.startswith("--")]
     asc = {x["attributes"]["bundleId"] for x in A.get_all("/v1/apps?limit=200")}
     for b in apps or sorted(asc | set(PLAY)):
         if b in asc:
             apple(b, dry)
-        if b in PLAY:
+        if b in PLAY and not SOLO:
             play(b, dry)
