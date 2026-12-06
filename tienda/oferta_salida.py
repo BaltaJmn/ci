@@ -26,6 +26,7 @@ OFERTAS = {  # clave de RevenueCat: (bundle, de por vida sin el bundle, esta en 
     "tilewell": ("com.baltajmn.tilewell", "pro_lifetime", False, "17.99", "17.99"),
     "kinnor": ("com.baltajmn.kinnor", "pro_lifetime", False, "11.99", "11.99"),
     "clearwell": ("com.baltajmn.clearwell", "pro", False, "2.99", "2.99"),     # 4,99 desde el 4-12-2026 (si del usuario)
+    "globelet": ("com.baltajmn.globelet", "pro_lifetime", False, "2.99", "2.99"),     # 4,99; si del usuario 6-12-2026
 }
 NOTE = ("Discounted one-time purchase (40% off the regular lifetime plan). It is offered once, right after the user closes "
         "the Pro screen without buying, and stays on the Pro screen for 24 hours. It unlocks the same Pro as the other plans.")
