@@ -24,7 +24,8 @@ from compra import A2  # noqa: E402
 
 TABLA = HERE / "precios_pais.json"
 PLAY = ("com.baltajmn.flowtime", "com.baltajmn.color", "com.baltajmn.habit", "com.baltajmn.mood",
-        "com.baltajmn.bullet", "com.baltajmn.test4test", "com.baltajmn.sleeper", "com.baltajmn.drumwell")
+        "com.baltajmn.bullet", "com.baltajmn.test4test", "com.baltajmn.sleeper", "com.baltajmn.drumwell",
+        "com.baltajmn.tilewell")
 A3 = {v: k for k, v in A2.items()}
 MUESTRA = ("MEX", "BRA", "IND", "TUR", "JPN", "ARG")
 
