@@ -6,7 +6,7 @@
 <carpeta> es store/app-store-temporada/<carpeta>/<idioma>/promo.txt; "normal" vuelve a store/app-store/<idioma>/promo.txt.
 Idiomas sin fichero se saltan. Toca tambien la version en preparacion si la hay (para que no vuelva el texto viejo).
 """
-import pathlib, sys
+import pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import appstore as a  # noqa: E402
@@ -19,10 +19,11 @@ def main():
     base = repo / "store" / ("app-store" if nombre == "normal" else f"app-store-temporada/{nombre}")
     app = a.app_of(bundle)["id"]
     vs = a.get_all(f"/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]="
-                   "READY_FOR_SALE,PREPARE_FOR_SUBMISSION,READY_FOR_REVIEW,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED,"
+                   "READY_FOR_SALE,PREPARE_FOR_SUBMISSION,READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED,"
                    "PENDING_DEVELOPER_RELEASE,PENDING_APPLE_RELEASE")
     vivas = [v for v in vs if v["attributes"]["appStoreState"] == "READY_FOR_SALE"]
-    # La API marca READY_FOR_SALE tambien las viejas: la que esta a la venta es la primera (la mas nueva).
+    # La API marca READY_FOR_SALE tambien las viejas: la que esta a la venta es la de numero mayor (el orden de la API no es fiable).
+    vivas.sort(key=lambda v: [int(x) for x in re.findall(r'\d+', v['attributes']['versionString'])], reverse=True)
     vs = [v for v in vs if v not in vivas] + vivas[:1]
     for v in vs:
         print("version", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
