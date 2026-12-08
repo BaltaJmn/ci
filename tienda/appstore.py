@@ -49,6 +49,9 @@ def _sec(name):
     env = os.environ.get(name.upper().replace("-", "_"))  # appstore-key-id is APPSTORE_KEY_ID
     if env:
         return env
+    gk35 = pathlib.Path.home() / "tiktok/secretos.json"  # GK35 (Linux, sin Llavero): el mismo fichero que secreto() de gk/control/lib.mjs
+    if sys.platform == "linux" and gk35.exists():
+        return json.loads(gk35.read_text())[name]
     return subprocess.run(["security", "find-generic-password", "-a", os.environ["USER"], "-s",
                            "dev.baltajmn." + name, "-w"], capture_output=True, text=True,
                           check=True).stdout.strip()
