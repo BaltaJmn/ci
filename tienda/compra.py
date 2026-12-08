@@ -56,7 +56,8 @@ def show(m):
 
 
 # Apple drops the region where it has one language per country; Play always keeps it.
-PLAY_LOCALE = {"hi": "hi-IN", "it": "it-IT", "ja": "ja-JP", "ko": "ko-KR", "pl": "pl-PL", "ru": "ru-RU", "tr": "tr-TR"}
+PLAY_LOCALE = {"hi": "hi-IN", "it": "it-IT", "ja": "ja-JP", "ko": "ko-KR", "pl": "pl-PL", "ru": "ru-RU", "tr": "tr-TR",
+               "ar-SA": "ar", "es-MX": "es-419", "zh-Hans": "zh-CN", "zh-Hant": "zh-TW"}
 
 
 def main(package, play_product, asc_product, price, dry, only_play):
