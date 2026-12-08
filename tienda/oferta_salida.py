@@ -26,6 +26,7 @@ OFERTAS = {  # clave de RevenueCat: (bundle, de por vida sin el bundle, esta en 
     "tilewell": ("com.baltajmn.tilewell", "pro_lifetime", False, "17.99", "17.99"),
     "kinnor": ("com.baltajmn.kinnor", "pro_lifetime", False, "11.99", "11.99"),
     "sweetpin": ("com.baltajmn.sweetpin", "pro_lifetime", False, "35.99", "35.99"),   # 59,99; si del usuario 7-12-2026
+    "tiltshot": ("com.baltajmn.tiltshot", "pro_lifetime", False, "23.99", "23.99"),   # 39,99; si del usuario 8-12-2026
     "clearwell": ("com.baltajmn.clearwell", "pro", False, "2.99", "2.99"),     # 4,99 desde el 4-12-2026 (si del usuario)
     "globelet": ("com.baltajmn.globelet", "pro_lifetime", False, "2.99", "2.99"),     # 4,99; si del usuario 6-12-2026
 }
