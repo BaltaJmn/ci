@@ -9,13 +9,19 @@ limpio, sin preguntar. No hagas commit ni push; lo hace el tren si el revisor ap
 1. En el repo, `git log --oneline <ultima>..HEAD` y `git diff --stat <ultima>..HEAD` (la ultima version esta en los
    datos de abajo). Lee el diff de lo que toca a lo que ve el usuario: pantallas, textos de la interfaz, funciones
    nuevas, Pro. No cuentan los arreglos internos, refactors, pruebas, dependencias ni `store/`.
-2. Si no hay nada visible para el usuario, no toques ningun fichero y acaba con la linea `ESCAPARATE: nada`.
+2. Cuenta como visible todo lo que la persona ve o toca distinto, por pequeno que sea: un enlace, una linea o una
+   pantalla nueva (por ejemplo "Rate on the App Store" o una pantalla de gracias tras comprar Pro), un texto de la
+   interfaz cambiado, un aviso nuevo. Lo pequeno lleva novedades aunque no merezca ficha ni capturas (9-12-2026:
+   MoodTraker 1.18.0 y FlowTime 2.28.0 salieron con las genericas teniendo un enlace nuevo). No cuenta solo cambiar
+   cuando o cuantas veces sale algo que ya existia (el momento del dialogo de valoracion o de un aviso de Pro).
+3. Si no hay nada visible para el usuario, no toques ningun fichero y acaba con la linea `ESCAPARATE: nada`.
 
 ## Si hay algo visible
 
 - **Novedades**: `store/whatsnew/whatsnew-<idioma>`, en todos los idiomas que haya. De 2 a 4 lineas, lo nuevo primero,
   con el tono de la ficha y 500 caracteres como mucho. Traduce tu mismo, con cuidado: el mismo sentido en cada idioma y
-  el mismo trato (tu o usted) que ya usa la ficha de ese idioma. `store/whatsnew-generic` no se toca.
+  el mismo trato (tu o usted) que ya usa la ficha de ese idioma. `store/whatsnew-generic` no se toca. Nunca pidas
+  valoraciones ni ofrezcas nada a cambio en las novedades.
 - **Ficha**: `store/listings/<idioma>/` (Play) y `store/app-store/<idioma>/` (App Store), solo si lo nuevo merece
   venderse en la ficha, en todos los idiomas y dentro de los limites de `comprobar.py`. El nombre de la app y las
   palabras clave no se tocan salvo que lo nuevo lo pida.
