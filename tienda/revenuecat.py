@@ -15,6 +15,11 @@ API = "https://api.revenuecat.com/v2"
 
 
 def _key(app):
+    # GK35 (Linux): the same keys in ~/tiktok/secretos.json (600), copied from the Keychain on 14-12-2026 by the
+    # user's decision: everything that can run on the GK35 runs there.
+    f = subprocess.os.path.expanduser("~/tiktok/secretos.json")
+    if sys.platform == "linux" and subprocess.os.path.exists(f):
+        return json.load(open(f))[f"revenuecat-{app}"]
     return subprocess.run(["security", "find-generic-password", "-a", subprocess.os.environ["USER"], "-s",
                            f"dev.baltajmn.revenuecat-{app}", "-w"], capture_output=True, text=True, check=True).stdout.strip()
 

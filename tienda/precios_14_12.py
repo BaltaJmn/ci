@@ -304,10 +304,26 @@ def rc_drumwell(dry):
 
 # ---------------------------------------------------------------- Tilewell
 
+# 14-12 tarde, usuario: "algo rebajados para ser nosotros la mejor opcion" (The Phonics App cobra 4,99 / 29,99).
+TILE_PRECIOS = {"pro_monthly": "3.99", "pro_yearly": "24.99", "pro_lifetime": "39.99", "pro_lifetime_offer": "23.99"}
+
+
+def quitar_programados(sid, dry):
+    """Los precios de la suscripcion con fecha futura (la subida de la manana, desde el 16-12) se quitan antes de
+    programar otros: Apple no deja dos para el mismo dia."""
+    hoy = time.strftime("%Y-%m-%d")
+    fut = [p for p in A.get_all(f"/v1/subscriptions/{sid}/prices?limit=200") if (p["attributes"].get("startDate") or "") > hoy]
+    print(f"  {len(fut)} precios programados a quitar")
+    if not dry:
+        for p in fut:
+            A.api("DELETE", f"/v1/subscriptionPrices/{p['id']}")
+
+
 def tilewell_apple_sub(product, price, dry):
     """Precio nuevo de la suscripcion para quien se suscriba desde pasado manana: Espana y EE. UU. a `price` y en el resto
     de paises el de la tabla de precios por pais; quien ya paga conserva el suyo (preserveCurrentPrice)."""
     sid = A._subscription_id(TILE, product)
+    quitar_programados(sid, dry)
     point = A._spain_point(sid, price)
     eq = A._equalized(point)
     prices = {"ESP": point, **{t: pp for t, (pp, _) in eq.items()}}
@@ -347,18 +363,20 @@ def tilewell_play_compra(product, apple_pid, price, dry):
 
 
 def tilewell(dry):
-    for sub, price in (("pro_monthly", "4.99"), ("pro_yearly", "29.99")):
-        tilewell_apple_sub(f"{TILE}.{sub}", price, dry)
-    for prod, price in (("pro_lifetime", "49.99"), ("pro_lifetime_offer", "29.99")):
+    T = TILE_PRECIOS
+    for sub in ("pro_monthly", "pro_yearly"):
+        tilewell_apple_sub(f"{TILE}.{sub}", T[sub], dry)
+    for prod in ("pro_lifetime", "pro_lifetime_offer"):
+        price = T[prod]
         pid = A.purchase(TILE, f"{TILE}.{prod}")
         print(f"  App Store {prod}: {price}")
         if not dry:
             set_precio_compra(pid, price, price)
             PP.apple_compra(A.api("GET", f"/v2/inAppPurchases/{pid}")["data"], dry)
-    for sub, bp, price in (("pro_monthly", "monthly", "4.99"), ("pro_yearly", "yearly", "29.99")):
-        tilewell_play_sub(sub, bp, f"{TILE}.{sub}", price, dry)
-    for prod, price in (("pro_lifetime", "49.99"), ("pro_lifetime_offer", "29.99")):
-        tilewell_play_compra(prod, A.purchase(TILE, f"{TILE}.{prod}"), price, dry)
+    for sub, bp in (("pro_monthly", "monthly"), ("pro_yearly", "yearly")):
+        tilewell_play_sub(sub, bp, f"{TILE}.{sub}", T[sub], dry)
+    for prod in ("pro_lifetime", "pro_lifetime_offer"):
+        tilewell_play_compra(prod, A.purchase(TILE, f"{TILE}.{prod}"), T[prod], dry)
 
 
 if __name__ == "__main__":

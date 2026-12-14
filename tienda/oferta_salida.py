@@ -23,7 +23,7 @@ OFERTAS = {  # clave de RevenueCat: (bundle, de por vida sin el bundle, esta en 
     "chroma": ("com.baltajmn.color", "pro_lifetime", True, "11.99", "10.99"),
     "mood": ("com.baltajmn.mood", "mood_pro", True, "8.99", "7.99"),
     "drumwell": ("com.baltajmn.drumwell", "pro_lifetime", False, "7.99", "7.99"),
-    "tilewell": ("com.baltajmn.tilewell", "pro_lifetime", False, "29.99", "29.99"),   # 49,99; precios del 14-12-2026
+    "tilewell": ("com.baltajmn.tilewell", "pro_lifetime", False, "23.99", "23.99"),   # 49,99; precios del 14-12-2026
     "kinnor": ("com.baltajmn.kinnor", "pro_lifetime", False, "11.99", "11.99"),
     "sweetpin": ("com.baltajmn.sweetpin", "pro_lifetime", False, "35.99", "35.99"),   # 59,99; si del usuario 7-12-2026
     "tiltshot": ("com.baltajmn.tiltshot", "pro_lifetime", False, "23.99", "23.99"),   # 39,99; si del usuario 8-12-2026
