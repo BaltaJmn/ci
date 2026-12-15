@@ -20,7 +20,7 @@ the lifetime purchase's texts plus `traducciones.json` ({locale: {"suffix", "des
 are not touched.
 
 New subscription price: `compra.py --precio-suscripcion <package> <Play subscription> <App Store product>
-<price> [--dry]`, for new subscribers only (Play from now, App Store from tomorrow, the earliest Apple
+<price> [<Play base plan, default monthly>] [--dry]`, for new subscribers only (Play from now, App Store from tomorrow, the earliest Apple
 takes), with the same equalization as above.
 
 Yearly: `compra.py --anual <package> <Play subscription> <App Store product> <price> <monthly App Store product>
@@ -165,20 +165,20 @@ def anual_play(package, play_product, price, trial, dry, prices=None, texts=None
     play.oferta_prueba(package, play_product, "yearly", f"P{trial}D", dry)
 
 
-def precio_suscripcion(package, play_product, asc_product, price, dry):
+def precio_suscripcion(package, play_product, asc_product, price, dry, base_plan="monthly"):
     appstore.set_subscription_price(package, asc_product, price, dry)
     prices = play.convert(package, play.money(float(price) / 1.21, "EUR"))
     for t, (amount, currency) in appstore.subscription_prices(package, asc_product, price).items():
         r = A2.get(t)
         if r in prices and prices[r]["currencyCode"] == currency:
             prices[r] = play.money(amount, currency)
-    play.precio_suscripcion(package, play_product, "monthly", prices, dry)
+    play.precio_suscripcion(package, play_product, base_plan, prices, dry)
 
 
 if __name__ == "__main__":
     if "--precio-suscripcion" in sys.argv:
         a = [x for x in sys.argv[1:] if not x.startswith("--")]
-        precio_suscripcion(*a[:4], "--dry" in sys.argv)
+        precio_suscripcion(*a[:4], "--dry" in sys.argv, *a[4:5])
         sys.exit()
     if "--anual-play" in sys.argv:
         a = [x for x in sys.argv[1:] if not x.startswith("--")]
