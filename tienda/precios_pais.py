@@ -2,7 +2,8 @@
 """Precio por pais segun poder adquisitivo (regla P6 de gk/docs/ESTANDAR-APPS.md), en App Store y Play. Solo bajadas.
 
     precios_pais.py [--dry] [<bundle> ...]    sin apps: todas las de la cuenta de App Store y las de PLAY
-    precios_pais.py --tabla                    rehace precios_pais.json con los datos del Banco Mundial
+    precios_pais.py [--dry] --sin=BRA,MEX <bundle>   deja fuera esos paises (ya compran a precio entero)
+    precios_pais.py --tabla                   rehace precios_pais.json con los datos del Banco Mundial
     precios_pais.py [--dry] --solo=<productId> <bundle>   solo ese producto de App Store (alta de uno nuevo): sin
                                                --solo toca TODOS los de la app (6-12: el alta de Tutor bajo tambien Pro en Colombia)
 
@@ -27,7 +28,8 @@ from compra import A2  # noqa: E402
 TABLA = HERE / "precios_pais.json"
 PLAY = ("com.baltajmn.flowtime", "com.baltajmn.color", "com.baltajmn.habit", "com.baltajmn.mood",
         "com.baltajmn.bullet", "com.baltajmn.test4test", "com.baltajmn.sleeper", "com.baltajmn.drumwell",
-        "com.baltajmn.tilewell", "com.baltajmn.globelet", "com.baltajmn.sweetpin", "com.baltajmn.kinnor")
+        "com.baltajmn.tilewell", "com.baltajmn.globelet", "com.baltajmn.sweetpin", "com.baltajmn.kinnor",
+        "com.baltajmn.hogfiddle")
 A3 = {v: k for k, v in A2.items()}
 SOLO = None
 MUESTRA = ("MEX", "BRA", "IND", "TUR", "JPN", "ARG")
@@ -229,6 +231,9 @@ if __name__ == "__main__":
     dry = "--dry" in sys.argv
     SOLO = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--solo=")), None)
     apps = [x for x in sys.argv[1:] if not x.startswith("--")]
+    # --sin=BRA,MEX: paises que ya compran a precio entero se quedan como estan (M3: sin bajar de lo que ya vende)
+    for t in next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--sin=")), "").split(","):
+        F.pop(t, None)
     asc = {x["attributes"]["bundleId"] for x in A.get_all("/v1/apps?limit=200")}
     for b in apps or sorted(asc | set(PLAY)):
         if b in asc:
