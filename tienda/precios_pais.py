@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Precio por pais segun poder adquisitivo (regla P6 de gk/docs/ESTANDAR-APPS.md), en App Store y Play. Solo bajadas.
 
-    precios_pais.py [--dry] [<bundle> ...]    sin apps: todas las de la cuenta de App Store y las de PLAY
+    precios_pais.py [--dry] <bundle> [...]    esas apps
+    precios_pais.py [--dry] --todas           todas las de la cuenta de App Store y las de PLAY
     precios_pais.py [--dry] --sin=BRA,MEX <bundle>   deja fuera esos paises (ya compran a precio entero)
     precios_pais.py --tabla                   rehace precios_pais.json con los datos del Banco Mundial
     precios_pais.py [--dry] --solo=<productId> <bundle>   solo ese producto de App Store (alta de uno nuevo): sin
@@ -228,6 +229,10 @@ if __name__ == "__main__":
     if "--tabla" in sys.argv:
         tabla()
         sys.exit()
+    # 22-12-2026: `--help` was ignored and two sessions repriced Allocute and Bondwell for real
+    raro = [x for x in sys.argv[1:] if x.startswith("-") and x not in ("--dry", "--todas") and not x.startswith(("--solo=", "--sin="))]
+    if raro or not ("--todas" in sys.argv or [x for x in sys.argv[1:] if not x.startswith("-")]):
+        sys.exit(__doc__)
     dry = "--dry" in sys.argv
     SOLO = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--solo=")), None)
     apps = [x for x in sys.argv[1:] if not x.startswith("--")]
