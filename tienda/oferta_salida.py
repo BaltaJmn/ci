@@ -26,7 +26,10 @@ OFERTAS = {  # clave de RevenueCat: (bundle, de por vida sin el bundle, esta en 
     "tilewell": ("com.baltajmn.tilewell", "pro_lifetime", False, "23.99", "23.99"),   # 49,99; precios del 14-12-2026
     "kinnor": ("com.baltajmn.kinnor", "pro_lifetime", False, "11.99", "11.99"),
     "feltbar": ("com.baltajmn.feltbar", "pro_lifetime", False, "11.99", "11.99"),
+    "roadchart": ("com.baltajmn.roadchart", "pro_lifetime", True, "11.99", "11.99"),
     "hogfiddle": ("com.baltajmn.hogfiddle", "pro_lifetime", False, "11.99", "11.99"),   # 19,99; si del usuario 17-12-2026
+    "tumbadora": ("com.baltajmn.tumbadora", "pro_lifetime", False, "11.99", "11.99"),   # 16,99 (nicho musica 22-12-2026)
+    "pullrod": ("com.baltajmn.pullrod", "pro_lifetime", False, "11.99", "11.99"),   # 16,99; precios de Kinnor (M2)
     "evenswing": ("com.baltajmn.evenswing", "pro_lifetime", False, "14.99", "14.99"),   # 24,99; si del usuario 17-12-2026
     "sweetpin": ("com.baltajmn.sweetpin", "pro_lifetime", False, "35.99", "35.99"),   # 59,99; si del usuario 7-12-2026
     "tiltshot": ("com.baltajmn.tiltshot", "pro_lifetime", False, "23.99", "23.99"),   # 39,99; si del usuario 8-12-2026
