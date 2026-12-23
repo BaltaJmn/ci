@@ -30,7 +30,7 @@ TABLA = HERE / "precios_pais.json"
 PLAY = ("com.baltajmn.flowtime", "com.baltajmn.color", "com.baltajmn.habit", "com.baltajmn.mood",
         "com.baltajmn.bullet", "com.baltajmn.test4test", "com.baltajmn.sleeper", "com.baltajmn.drumwell",
         "com.baltajmn.tilewell", "com.baltajmn.globelet", "com.baltajmn.sweetpin", "com.baltajmn.kinnor",
-        "com.baltajmn.hogfiddle", "com.baltajmn.feltbar", "com.baltajmn.tumbadora", "com.baltajmn.roadchart", "com.baltajmn.pullrod", "com.baltajmn.bordona")
+        "com.baltajmn.hogfiddle", "com.baltajmn.feltbar", "com.baltajmn.tumbadora", "com.baltajmn.roadchart", "com.baltajmn.pullrod", "com.baltajmn.bordona", "com.baltajmn.keywork")
 A3 = {v: k for k, v in A2.items()}
 SOLO = None
 MUESTRA = ("MEX", "BRA", "IND", "TUR", "JPN", "ARG")
