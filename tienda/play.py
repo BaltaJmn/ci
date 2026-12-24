@@ -9,9 +9,10 @@ Nothing secret is printed. From the command line, production never starts here: 
     play.py aab      <package> <aab> <track> <notes> [draft] [--dry]   AAB to internal, alpha or beta (production
                                                               only from the train); <notes> is a repo (its store/whatsnew)
                                                               or a folder of whatsnew-<locale> files
-    play.py promover <package> <versionCode> [<repo>] [--dry]   the alpha release with that code to production at 100%,
-                                                              with its notes and, with <repo>, its whole listing (no
-                                                              contact details): the train (tren.py) or by hand
+    play.py promover <package> <versionCode> [<repo> [--notas]] [--dry]   the alpha release with that code to production at
+                                                              100%, with its notes (--notas: those of <repo> instead) and,
+                                                              with <repo>, its whole listing (no contact details): the
+                                                              train (tren.py) or by hand
 
 Every write goes in one edit, which is atomic: either the whole listing changes or nothing does.
 `--dry` builds the edit, has Play validate it and throws it away. A commit never cancels a review in
@@ -197,10 +198,17 @@ def ficha(package, repo, web, dry):
         print(f"  detalles: {DEFAULT_LANGUAGE}, {CONTACT_EMAIL}, {web}")
 
 
-def aab(package, path, track, notes, status="completed", dry=False, ficha_de=None, imagenes=False):
-    d = pathlib.Path(notes)
+def _notas(e, folder):
+    """Release notes from a repo (its store/whatsnew) or a folder of whatsnew-<locale> files, in the languages of the listing: a
+    locale added to store/ reaches the notes before its listing is uploaded (that one waits for a yes)."""
+    d = pathlib.Path(folder)
     d = d / "store/whatsnew" if (d / "store/whatsnew").is_dir() else d
+    listed = {l["language"] for l in call("GET", f"{e.url}/listings").get("listings", [])}
     notes = [{"language": f.name.removeprefix("whatsnew-"), "text": _read(f)} for f in sorted(d.glob("whatsnew-*"))]
+    return [n for n in notes if n["language"] in listed]
+
+
+def aab(package, path, track, notes, status="completed", dry=False, ficha_de=None, imagenes=False):
     with Edit(package, dry) as e:
         try:
             vc = call("POST", f"{e.up}/edits/{e.id}/bundles?uploadType=media", data=pathlib.Path(path).read_bytes(),
@@ -215,18 +223,17 @@ def aab(package, path, track, notes, status="completed", dry=False, ficha_de=Non
         print(f"  AAB {'a validar, sin publicar' if dry else 'subido'}: versionCode {vc}")
         if ficha_de:  # production only: see the header
             _ficha(e, ficha_de, imagenes)
-        # A locale added to store/ reaches the notes before its listing is uploaded (that one waits for a yes)
-        listed = {l["language"] for l in call("GET", f"{e.url}/listings").get("listings", [])}
-        notes = [n for n in notes if n["language"] in listed]
+        notes = _notas(e, notes)
         call("PUT", f"{e.url}/tracks/{track}", {"track": track, "releases": [
             {"versionCodes": [str(vc)], "status": status, "releaseNotes": notes}]})
         print(f"  {'se prueba como' if dry else 'canal'} {track}, {status}, notas en {len(notes)} idiomas")
 
 
-def promover(package, code, cancelar=False, dry=False, ficha_de=None, imagenes=False):
+def promover(package, code, cancelar=False, dry=False, ficha_de=None, imagenes=False, notas=None):
     """The weekly train: the alpha release with versionCode `code` to production at 100%, with the same
     notes, without rebuilding. `cancelar`: only when what is in review is that same alpha release.
-    `ficha_de`: that repo's listing in the same edit (see the header)."""
+    `ficha_de`: that repo's listing in the same edit (see the header). `notas`: the notes of that repo and not those of alpha
+    (the first public version, or notes corrected after the upload)."""
     with Edit(package, dry, cancelar) as e:
         rel = next((r for r in call("GET", e.url + "/tracks/alpha").get("releases", [])
                     if str(code) in r.get("versionCodes", [])), None)
@@ -234,7 +241,8 @@ def promover(package, code, cancelar=False, dry=False, ficha_de=None, imagenes=F
             raise SystemExit(f"{code} no está en alpha: el domingo no se subió")
         if ficha_de:
             _ficha(e, ficha_de, imagenes)
-        new = {"versionCodes": [str(code)], "status": "completed", "releaseNotes": rel.get("releaseNotes", [])}
+        new = {"versionCodes": [str(code)], "status": "completed",
+               "releaseNotes": _notas(e, notas) if notas else rel.get("releaseNotes", [])}
         call("PUT", e.url + "/tracks/production", {"track": "production", "releases": [
             {**new, "name": rel["name"]} if rel.get("name") else new]})
         print(f"  producción: {code} al 100 %, notas en {len(new['releaseNotes'])} idiomas")
@@ -376,7 +384,7 @@ def precio_suscripcion(package, product, base_plan, prices, dry):
 
 if __name__ == "__main__":
     dry = "--dry" in sys.argv
-    a = [x for x in sys.argv[1:] if x != "--dry"]
+    a = [x for x in sys.argv[1:] if x not in ("--dry", "--notas")]
     if len(a) == 2 and a[0] == "estado":
         estado(a[1])
     elif len(a) == 4 and a[0] == "ficha":
@@ -386,6 +394,7 @@ if __name__ == "__main__":
             sys.exit(f"Canal {a[3]} no permitido: producción sale con el tren de los lunes (tren.py) o desde Play Console.")
         aab(a[1], a[2], a[3], a[4], "draft" if a[5:] == ["draft"] else "completed", dry)
     elif len(a) in (3, 4) and a[0] == "promover":
-        promover(a[1], a[2], dry=dry, ficha_de=a[3] if len(a) == 4 else None, imagenes=True)
+        promover(a[1], a[2], dry=dry, ficha_de=a[3] if len(a) == 4 else None, imagenes=True,
+                 notas=a[3] if "--notas" in sys.argv and len(a) == 4 else None)
     else:
         print(__doc__)
