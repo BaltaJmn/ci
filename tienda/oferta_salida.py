@@ -32,6 +32,7 @@ OFERTAS = {  # clave de RevenueCat: (bundle, de por vida sin el bundle, esta en 
     "bordona": ("com.baltajmn.bordona", "pro_lifetime", True, "11.99", "11.99"),   # 16,99 (nicho musica 22-12-2026)
     "keywork": ("com.baltajmn.keywork", "pro_lifetime", True, "8.99", "8.99"),   # 14,99 (encargo del 23-12-2026)
     "fuelle": ("com.baltajmn.fuelle", "pro_lifetime", True, "7.99", "7.99"),   # 12,99 (si del usuario 23-12-2026)
+    "crookedline": ("com.baltajmn.crookedline", "pro_lifetime", False, "20.99", "20.99"),   # 34,99 (encargo del 23-12-2026)
     "pullrod": ("com.baltajmn.pullrod", "pro_lifetime", False, "11.99", "11.99"),   # 16,99; precios de Kinnor (M2)
     "evenswing": ("com.baltajmn.evenswing", "pro_lifetime", False, "14.99", "14.99"),   # 24,99; si del usuario 17-12-2026
     "sweetpin": ("com.baltajmn.sweetpin", "pro_lifetime", False, "35.99", "35.99"),   # 59,99; si del usuario 7-12-2026
