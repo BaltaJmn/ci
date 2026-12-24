@@ -17,6 +17,11 @@ PLAY = {"title": 30, "short": 80, "full": 4000}
 PRICE = re.compile(r"(?<![-\w])(free|gratis|gratu[iï]t\w*|grátis|kostenlos|umsonst|ücretsiz|bedava|darmo\w*|bezpłatn\w*"
                    r"|бесплатн\w*|безкоштовн\w*|miễn phí|percuma|मुफ्त|मुफ़्त|ฟรี|مجان\w*)(?![-\w])|無料|무료|免费|免費|[$€£¥₩₺₽]", re.I)
 NO_PRICE = ("title", "short", "name", "subtitle", "keywords", "promo")
+# Guideline 2.3.8 (Tilewell 1.17, 24-12-2026): "for kids" in the App Store name or subtitle, in any language, is a rejection for an
+# app outside the Kids category (1.16 had passed with the same 19 names). Nor in the icon or the screenshots, which this cannot read.
+KIDS = re.compile(r"\b(kids?|children|toddlers?|niñ[oa]s|nens|enfants?|crianças?|bambin[io]|kinder(en)?|dzieci|dět[ií]|det[ií]|djec[ua]"
+                  r"|pentru copii|gyerek\w*|lapsille|f[oö]r barn|børn|anak|çocuk\w*|детей|детям|дітей|дітям|παιδι\w*)\b"
+                  r"|ילדים|เด็ก|बच्च|子ども|子供|こども|キッズ|어린이|유아|儿童|兒童|幼儿|幼兒|孩子|أطفال|trẻ em|kanak-kanak", re.I)
 # Keywords count characters, like every other field: App Store Connect took 87 Japanese characters (219 bytes)
 # and 99 accented ones (119 bytes) on 17-11-2026. Counting bytes left CJK and Cyrillic fields at a third.
 APPLE = {"name": 30, "subtitle": 30, "keywords": 100, "promo": 170, "description": 4000}
@@ -47,6 +52,8 @@ def check(repo):
                     errors.append(f"{p.relative_to(store)}: {n}, el tope es {top}" if text else f"falta {p.relative_to(store)}")
                 if name in NO_PRICE and (m := PRICE.search(text)):
                     errors.append(f"{p.relative_to(store)}: \"{m.group(0)}\" es precio, solo cabe en la descripcion (2.3.7)")
+                if name in ("name", "subtitle") and (m := KIDS.search(text)):
+                    errors.append(f"{p.relative_to(store)}: \"{m.group(0)}\" es de la categoria Kids (2.3.8)")
     notes = sorted((store / "whatsnew").glob("whatsnew-*"))
     locales["notas"] = {p.name.removeprefix("whatsnew-") for p in notes}
     # The generic notes of the weekly train (tren.py), for a week nobody touched store/whatsnew.
@@ -84,6 +91,10 @@ if __name__ == "__main__":
             assert PRICE.search(t), t
         for t in ("ad-free", "Day off", "free-form", "freedom", "gratitude", "registro,fotos"):
             assert not PRICE.search(t), t
+        for t in ("Phonics for Kids", "Inglese per bambini", "Engelska för barn", "Αγγλικά για παιδιά", "Bahasa Inggris Anak", "สำหรับเด็ก", "Tiếng Anh cho trẻ em", "untuk kanak-kanak"):
+            assert KIDS.search(t), t
+        for t in ("Leggere in inglese", "Kinnor: Harp Tuner", "Shusher for Baby", "아이콘 숨기기", "Pole Barn Plans", "copii de rezervă"):
+            assert not KIDS.search(t), t
         sys.exit(print("prueba: todo bien"))
     if len(sys.argv) != 2:
         sys.exit(__doc__)
