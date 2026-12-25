@@ -270,6 +270,9 @@ def capturas(bundle, repo, dry, replace=False):
         if old and not replace:
             print(f"  {d.name}: ya tiene capturas de 6,9\", no se tocan (--reemplazar para cambiarlas)")
             continue
+        if old and [o["attributes"].get("sourceFileChecksum") for o in old] == [hashlib.md5(_png(p)).hexdigest() for p in pngs]:
+            print(f"  {d.name}: ya son esas {len(pngs)}")
+            continue
         print(f"  {d.name}: {f'cambia {len(old)} por' if old else 'sube'} {len(pngs)}")
         if dry:
             continue
