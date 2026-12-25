@@ -192,7 +192,9 @@ def _upsert(kind, parent, parent_id, existing, locale, attrs, dry):
                                                  "relationships": {parent: {"data": {"type": parent + "s", "id": parent_id}}}}})
 
 
-def ficha(bundle, repo, dry):
+def ficha(bundle, repo, dry, palabras=False):
+    """The repo's listing into the version being prepared. With `palabras`, only what the search reads (name, subtitle and
+    keywords): the description and the promotional text stay as they are in the store (a seasonal promo, for one)."""
     v, info = editable(app_of(bundle)["id"])
     vlocs = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")}
     ilocs = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appInfos/{info['id']}/appInfoLocalizations")}
@@ -211,6 +213,8 @@ def ficha(bundle, repo, dry):
                  "promotionalText": _read(d / "promo.txt"), "supportUrl": base_v.get("supportUrl"),
                  # AdMob looks for app-ads.txt on the Marketing URL: without it, the app stays on limited ads.
                  "marketingUrl": base_v.get("marketingUrl")}
+        if palabras:
+            texts = {"keywords": texts["keywords"]}
         _upsert("appStoreVersionLocalizations", "appStoreVersion", v["id"], vlocs, loc,
                 {k: x for k, x in texts.items() if x}, dry)
 
@@ -738,11 +742,11 @@ def set_subscription_price(bundle, product, spain_price, dry, usa_price=None, in
 
 
 if __name__ == "__main__":
-    args = [x for x in sys.argv[1:] if x not in ("--dry", "--reemplazar")]
+    args = [x for x in sys.argv[1:] if x not in ("--dry", "--reemplazar", "--palabras")]
     if len(args) >= 2 and args[0] == "estado":
         estado(args[1])
     elif len(args) >= 3 and args[0] == "ficha":
-        ficha(args[1], args[2], "--dry" in sys.argv)
+        ficha(args[1], args[2], "--dry" in sys.argv, "--palabras" in sys.argv)
     elif len(args) >= 3 and args[0] == "capturas":
         capturas(args[1], args[2], "--dry" in sys.argv, "--reemplazar" in sys.argv)
     elif len(args) >= 4 and args[0] == "captura-compra":
