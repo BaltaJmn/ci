@@ -213,6 +213,10 @@ def ficha(bundle, repo, dry, palabras=False):
                  "promotionalText": _read(d / "promo.txt"), "supportUrl": base_v.get("supportUrl"),
                  # AdMob looks for app-ads.txt on the Marketing URL: without it, the app stays on limited ads.
                  "marketingUrl": base_v.get("marketingUrl")}
+        # A season's text in the store stays (Apple copies it into the new version): promo_temporada.py puts it and takes it away.
+        if (vlocs.get(loc) or {"attributes": {}})["attributes"].get("promotionalText") in [
+                _read(t) for t in pathlib.Path(repo).glob(f"store/app-store-temporada/*/{d.name}/promo.txt")]:
+            texts["promotionalText"] = None
         if palabras:
             texts = {"keywords": texts["keywords"]}
         _upsert("appStoreVersionLocalizations", "appStoreVersion", v["id"], vlocs, loc,

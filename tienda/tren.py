@@ -34,7 +34,7 @@ in the user's folders. SECO=true: nothing is pushed, the tag is the local tren-s
 archive is exported without uploading, App Store Connect is only read, notices say PRUEBA and the button posts
 "parar prueba ...", which the real train never reads.
 """
-import datetime, json, os, pathlib, re, shutil, subprocess, sys, time, urllib.error, urllib.request, zoneinfo
+import datetime, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request, zoneinfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import appstore, play  # noqa: E402
@@ -1018,6 +1018,27 @@ def prueba():
         assert enviado[0]["title"] == ("PRUEBA " if seco_ else "") + "Chroma 1.4.0 sale hoy"
     ntfy, publicar = guardados
     SECO = False
+    # The listing of a version never erases the season's text that is in the store
+    with tempfile.TemporaryDirectory() as d:
+        for f, t in {"listings/es/title.txt": "T", "listings/es/short.txt": "normal", "listings/es/full.txt": "F", "temporada/x/es/short.txt": "fiesta",
+                     "app-store/es/promo.txt": "normal", "app-store-temporada/x/es/promo.txt": "fiesta"}.items():
+            f = pathlib.Path(d, "store", f)
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(t, encoding="utf-8")
+        puesto, mandado = {}, []
+        antes = (play.call, appstore.app_of, appstore.editable, appstore.get_all, appstore._upsert)
+        play.call = lambda m, u, cuerpo=None: mandado.append(cuerpo) if m == "PUT" else {"listings": [{"language": "es", "shortDescription": puesto["es"]}]}
+        appstore.app_of, appstore.editable = (lambda b: {"id": "1"}), (lambda i: ({"id": "v"}, {"id": "i"}))
+        appstore.get_all = lambda u: [{"attributes": {"locale": appstore.asc_locale("es"), "promotionalText": puesto["es"]}}]
+        appstore._upsert = lambda k, *x: mandado.append(x[4]) if k.startswith("appStoreVersion") else None
+        for puesto["es"], sale in (("fiesta", False), ("normal", True), ("otra cosa", True)):
+            mandado.clear()
+            play._ficha(type("E", (), {"url": ""}), d, imagenes=False)
+            assert bool(mandado) == sale, puesto
+            mandado.clear()
+            appstore.ficha("b", d, True)
+            assert ("promotionalText" in mandado[0]) == sale, puesto
+        play.call, appstore.app_of, appstore.editable, appstore.get_all, appstore._upsert = antes
     print("prueba: todo bien")
 
 
