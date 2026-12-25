@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drumwell, 25-12-2026 (the owner's yes): the rich countries pay the prices of arm B of exp733383a947 (year 14.99, lifetime 24.99, exit
 offer 14.99) and 4.99 a month; the rest keep theirs. Only the products of `default` change, only in RICOS. Who already subscribes keeps
-their price in both stores. Why: gk/plan/apps/dinero/drumwell.md.
+their price in both stores (when it is put back, in the App Store they come down too). Why: gk/plan/apps/dinero/drumwell.md.
 
     precios_25_12.py copia <file.json>       the prices of today, A and B, both stores (reads only)
     precios_25_12.py [--dry] apple [date]    App Store; subscriptions from `date` (YYYY-MM-DD, tomorrow at the soonest)
@@ -32,15 +32,15 @@ def point(pid, t, p):
 
 
 def sub_prices(sid):
-    """{territory: (price, tier)} in force, and what is scheduled."""
+    """{territory: (price, tier)} that a new customer pays today, and {territory: (date, (price, tier), id)} of what is scheduled. Apple marks as
+    `preserved` the old price as soon as a new one is scheduled, and it stays the one in force until that day."""
     hoy, now, later = time.strftime("%Y-%m-%d"), {}, {}
     for t, pp, v, start, a in PP._rows(f"/v1/subscriptions/{sid}/prices?include=subscriptionPricePoint,territory&limit=200", "subscriptionPricePoints"):
-        if a.get("preserved"):
-            continue
+        orden = (not a.get("preserved"), start)
         if start > hoy:
             later[t] = (start, (v, tier(pp)))
-        elif t not in now or start >= now[t][0]:
-            now[t] = (start, (v, tier(pp)))
+        elif t not in now or orden > now[t][0]:
+            now[t] = (orden, (v, tier(pp)))
     return {t: v for t, (_, v) in now.items()}, later
 
 
@@ -98,8 +98,15 @@ def apple(dry, start, target=None):
         want = target[s] if target else mensual(sid) if s == "pro_monthly" else sub_prices(A._subscription_id(D, f"{D}.{s}_b"))[0]
         print(f"{s} desde {start}:", ", ".join(f"{t} {now[t][0]:g} a {want[t][0]:g}" for t in RICOS), "| ya programados:", len(later))
         pts = {t: point(sid, t, want[t][1]) for t in RICOS if (later.get(t) or (0, now[t]))[1][0] != want[t][0]}
+        # A scheduled price goes first: Apple takes no other for the same day, and without it the one in force simply stays.
+        sobran = [x["id"] for x in A.get_all(f"/v1/subscriptions/{sid}/prices?include=territory&limit=200")
+                  if (x["attributes"].get("startDate") or "") > time.strftime("%Y-%m-%d") and x["relationships"]["territory"]["data"]["id"] in pts] if later else []
+        for i in [] if dry else sobran:
+            A.api("DELETE", f"/v1/subscriptionPrices/{i}")
+        pts = {t: i for t, i in pts.items() if now[t][0] != want[t][0]}
+        print(f"  programados que se quitan: {len(sobran)}")
         for t, pp in {} if dry else pts.items():
-            A.api("POST", "/v1/subscriptionPrices", {"data": {"type": "subscriptionPrices", "attributes": {"startDate": start, "preserveCurrentPrice": True},
+            A.api("POST", "/v1/subscriptionPrices", {"data": {"type": "subscriptionPrices", "attributes": {"startDate": start, "preserveCurrentPrice": want[t][0] > now[t][0]},
                 "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sid}},
                                   "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": pp}},
                                   "territory": {"data": {"type": "territories", "id": t}}}}})
