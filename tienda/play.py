@@ -159,17 +159,18 @@ def estado(package):
 def _ficha(e, repo, imagenes=True):
     """The repo's listing into an open edit: texts and, with `imagenes`, icon, graphics and screenshots."""
     store = pathlib.Path(repo) / "store"
-    puesta = {l["language"]: l.get("shortDescription") for l in call("GET", f"{e.url}/listings").get("listings", [])}
+    puesta = {l["language"]: l for l in call("GET", f"{e.url}/listings").get("listings", [])}
     for d in _dirs(store / "listings"):
-        corta, hay = _read(d / "short.txt"), puesta.get(d.name)
+        corta, larga, viva = _read(d / "short.txt"), _read(d / "full.txt"), puesta.get(d.name, {})
+        hay = viva.get("shortDescription")
         # A season's text in the store stays: temporada.py puts it and takes it away. Every train of December 2026 erased it.
-        # ponytail: a change of full.txt in the middle of a season waits for its end
+        # The title is never seasonal: it goes up (28-12-2026). ponytail: a change of full.txt in the middle of a season waits for its end
         if hay != corta and hay in [_read(t) for t in store.glob(f"temporada/*/{d.name}/short.txt")]:
-            print(f"  {d.name}: de temporada, se queda")
-            continue
+            print(f"  {d.name}: de temporada, solo cambia el titulo")
+            corta, larga = hay, viva.get("fullDescription", larga)
         call("PUT", f"{e.url}/listings/{d.name}", {
             "language": d.name, "title": _read(d / "title.txt"),
-            "shortDescription": corta, "fullDescription": _read(d / "full.txt")})
+            "shortDescription": corta, "fullDescription": larga})
         print(f"  {d.name}: textos")
     if not imagenes:
         return
