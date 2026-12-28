@@ -3,10 +3,12 @@
 offer 14.99) and 4.99 a month; the rest keep theirs. Only the products of `default` change, only in RICOS. Who already subscribes keeps
 their price in both stores (when it is put back, in the App Store they come down too). Why: gk/plan/apps/dinero/drumwell.md.
 
-    precios_25_12.py copia <file.json>       the prices of today, A and B, both stores (reads only)
-    precios_25_12.py [--dry] apple [date]    App Store; subscriptions from `date` (YYYY-MM-DD, tomorrow at the soonest)
-    precios_25_12.py [--dry] play            Google Play, at once
-    precios_25_12.py [--dry] deshacer-apple <file.json> [date] | deshacer-play <file.json>
+    precios_zonas.py copia <file.json>       the prices of today, A and B, both stores (reads only)
+    precios_zonas.py [--dry] apple [date]    App Store; subscriptions from `date` (YYYY-MM-DD, tomorrow at the soonest)
+    precios_zonas.py [--dry] play            Google Play, at once
+    precios_zonas.py [--dry] deshacer-apple <file.json> [date] | deshacer-play <file.json>
+    precios_zonas.py --app=kinnor [--dry] igualar-apple [date] | igualar-play     another app takes Drumwell's prices of today in RICOS
+`--app` goes with every order (drumwell without it). The app needs the four products and a base territory outside RICOS (Spain).
 """
 import base64, json, pathlib, sys, time
 
@@ -72,11 +74,12 @@ def play_cfg(product):
 
 def copia(path):
     ids, out = iaps(), {"apple": {}, "play": {}, "programado": {}}
-    for s in SUBS + tuple(x + "_b" for x in SUBS):
+    b = "_b" if COMPRAS[0] + "_b" in ids else None      # only Drumwell has arm B
+    for s in SUBS + tuple(x + b for x in SUBS if b):
         out["apple"][s], out["programado"][s] = sub_prices(A._subscription_id(D, f"{D}.{s}"))
-    for c in COMPRAS + tuple(x + "_b" for x in COMPRAS):
+    for c in COMPRAS + tuple(x + b for x in COMPRAS if b):
         out["apple"][c] = iap_prices(ids[c])
-    for x in SUBS + ("monthly-b", "yearly-b") + COMPRAS + tuple(c + "_b" for c in COMPRAS):
+    for x in SUBS + COMPRAS + (("monthly-b", "yearly-b") + tuple(c + b for c in COMPRAS) if b else ()):
         out["play"][x] = {r["regionCode"]: r["price"] for r in play_cfg(x)[1] if "price" in r}
     pathlib.Path(path).write_text(json.dumps(out, indent=0, sort_keys=True) + "\n")
     print("copia:", {k: {p: len(v) for p, v in d.items()} for k, d in out.items()})
@@ -114,6 +117,7 @@ def apple(dry, start, target=None):
     for c in COMPRAS:
         pid, rows = ids[c], iap_rows(ids[c])
         base = A.api("GET", f"/v1/inAppPurchasePriceSchedules/{pid}/baseTerritory")["data"]["id"]
+        assert base not in RICOS, f"{c}: base {base}, moving it moves every automatic price"
         now = {t: (v, 0) for t, _, v, _, _ in rows["automatic"] + rows["manual"]}
         assert all(point(pid, t, tier(p)) == p for t, p, _, _, _ in rows["manual"])
         want = target[c] if target else iap_prices(ids[c + "_b"])
@@ -160,8 +164,26 @@ def play(dry, target=None):
         print("  guardado")
 
 
+def de_drumwell(tienda):
+    """Drumwell's prices of today, as the `target` of apple() or play()."""
+    global D
+    mia, D = D, "com.baltajmn.drumwell"
+    try:
+        if tienda == "play":
+            return {x: {r["regionCode"]: r["price"] for r in play_cfg(x)[1] if "price" in r} for x in SUBS + COMPRAS}
+        ids = iaps()
+        return {s: sub_prices(A._subscription_id(D, f"{D}.{s}"))[0] for s in SUBS} | {c: iap_prices(ids[c]) for c in COMPRAS}
+    finally:
+        D = mia
+
+
 if __name__ == "__main__":
-    dry, a = "--dry" in sys.argv, [x for x in sys.argv[1:] if x != "--dry"]
+    dry, a = "--dry" in sys.argv, [x for x in sys.argv[1:] if not x.startswith("--")]
+    raras = [x for x in sys.argv[1:] if x.startswith("--") and x != "--dry" and not x.startswith("--app=")]
+    assert not raras, f"opcion desconocida: {raras}"
+    D = "com.baltajmn." + next((x[6:] for x in sys.argv if x.startswith("--app=")), "drumwell")
+    if D != "com.baltajmn.drumwell" and a[:1] in (["apple"], ["play"]):
+        sys.exit("apple y play son solo de Drumwell (leen su brazo B): para otra app, igualar-apple o igualar-play")
     manana = time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400))
     if a[:1] == ["copia"] and len(a) == 2:
         copia(a[1])
@@ -169,6 +191,10 @@ if __name__ == "__main__":
         apple(dry, (a[1:] or [manana])[0])
     elif a == ["play"]:
         play(dry)
+    elif a[:1] == ["igualar-apple"]:
+        apple(dry, (a[1:] or [manana])[0], de_drumwell("apple"))
+    elif a == ["igualar-play"]:
+        play(dry, de_drumwell("play"))
     elif a[:1] == ["deshacer-apple"]:
         apple(dry, (a[2:] or [manana])[0], json.load(open(a[1]))["apple"])
     elif a[:1] == ["deshacer-play"]:
