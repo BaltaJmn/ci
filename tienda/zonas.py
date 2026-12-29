@@ -9,7 +9,7 @@ Why and how much: gk/plan/apps/ronda-final-2026-12-29.md.
 app: the end of the bundle. producto: mes, ano, vida, oferta, or the end of the product id. It only goes up, unless --fija.
 In the App Store a subscription on sale changes from tomorrow (--desde); the one-time purchases and Google Play, at once.
 """
-import datetime as dt, json, pathlib, sys, time
+import datetime as dt, json, pathlib, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import appstore as A, play as P, precios_pais as PP, precios_zonas as Z  # noqa: E402
@@ -89,7 +89,6 @@ def apple(bundle, cual, precios, dry, start, fija):
         assert not c.keys() & later.keys(), f"{nombre}: ya hay otros cambios programados; esperar a que entren"
         venta = estado == "APPROVED"
         for t, (v, p) in c.items():
-            time.sleep(.8)      # Apple allows 3,600 requests an hour for the whole account: slower than that, it never runs out
             A.api("POST", "/v1/subscriptionPrices", {"data": {"type": "subscriptionPrices",
                 "attributes": {"startDate": start, "preserveCurrentPrice": v > now[t][0]} if venta else {"startDate": None},
                 "relationships": {"subscription": {"data": {"type": "subscriptions", "id": pid}},
