@@ -525,8 +525,11 @@ def enviar(bundle, dry):
 
 def enviar_compras(app_id):
     """One-time purchases READY_TO_SUBMIT (pro_lifetime_offer of 24-11) go to review next to the version that shows them.
-    One without its review screenshot stays: Apple refuses it, and it is said."""
+    One without its review screenshot stays: Apple refuses it, and it is said. "Old ..." is what a renamed app no longer
+    sells (Ledgerleaf, Humlark): the reviewer would not find it in the app."""
     for p in get_all(f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50"):
+        if p["attributes"]["name"].startswith("Old "):
+            continue
         if p["attributes"]["state"] == "MISSING_METADATA":
             print(f"  {p['attributes']['productId']}: AVISO, sin captura o textos: no va a revisión")
         if p["attributes"]["state"] != "READY_TO_SUBMIT":
@@ -545,7 +548,7 @@ def enviar_suscripciones(app_id):
     web draft with the version (MANUAL-PUBLICAR)."""
     for g in get_all(f"/v1/apps/{app_id}/subscriptionGroups"):
         for sub in get_all(f"/v1/subscriptionGroups/{g['id']}/subscriptions"):
-            if sub["attributes"]["state"] != "READY_TO_SUBMIT":
+            if sub["attributes"]["state"] != "READY_TO_SUBMIT" or sub["attributes"]["name"].startswith("Old "):
                 continue
             try:
                 api("POST", "/v1/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions", "relationships": {
