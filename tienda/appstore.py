@@ -27,6 +27,7 @@ sending to review stays in the web: the first non-consumable purchase of an app 
 same submission as a version, and the API does not add it. `enviar` is for the train's versions.
 """
 import base64, hashlib, io, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 BASE = "https://api.appstoreconnect.apple.com"
 _tok, _exp = None, 0
@@ -257,37 +258,48 @@ def upload(kind, relationships, path, attrs=None):
     done = {"uploaded": True} if kind == "appEventScreenshots" else {
         "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}
     api("PATCH", f"/v1/{kind}/{r['id']}", {"data": {"type": kind, "id": r["id"], "attributes": done}})
+    return r["id"]
 
 
 def capturas(bundle, repo, dry, replace=False):
+    """Only the pictures that changed go up, four languages at a time (29-12-2026: one new picture in 39 languages took an hour)."""
     v, _ = editable(app_of(bundle)["id"])
     locs = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")}
-    for d in sorted(p for p in (pathlib.Path(repo) / "store/screenshots/iphone").iterdir() if p.is_dir()):
+
+    def uno(d):
         pngs, loc = sorted(d.glob("*.png")), locs.get(asc_locale(d.name))
         if not pngs or not loc:
-            print(f"  {d.name}: {'sin capturas' if not pngs else 'la versión no tiene ese idioma'}")
-            continue
+            return f"  {d.name}: {'sin capturas' if not pngs else 'la versión no tiene ese idioma'}"
         sets = {s["attributes"]["screenshotDisplayType"]: s
                 for s in get_all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")}
         s = sets.get("APP_IPHONE_67")
         old = get_all(f"/v1/appScreenshotSets/{s['id']}/appScreenshots") if s else []
         if old and not replace:
-            print(f"  {d.name}: ya tiene capturas de 6,9\", no se tocan (--reemplazar para cambiarlas)")
-            continue
-        if old and [o["attributes"].get("sourceFileChecksum") for o in old] == [hashlib.md5(_png(p)).hexdigest() for p in pngs]:
-            print(f"  {d.name}: ya son esas {len(pngs)}")
-            continue
-        print(f"  {d.name}: {f'cambia {len(old)} por' if old else 'sube'} {len(pngs)}")
+            return f"  {d.name}: ya tiene capturas de 6,9\", no se tocan (--reemplazar para cambiarlas)"
+        want = [hashlib.md5(_png(p)).hexdigest() for p in pngs]
+        if old and [o["attributes"].get("sourceFileChecksum") for o in old] == want:
+            return f"  {d.name}: ya son esas {len(pngs)}"
+        have = {o["attributes"].get("sourceFileChecksum"): o["id"] for o in old}
+        stay = {have[c] for c in want if c in have}
+        said = f"  {d.name}: {f'cambia {len(old) - len(stay)} de {len(old)} por' if old else 'sube'} {len(pngs) - len(stay)}"
         if dry:
-            continue
+            return said
         for o in old:
-            api("DELETE", f"/v1/appScreenshots/{o['id']}")
+            if o["id"] not in stay:
+                api("DELETE", f"/v1/appScreenshots/{o['id']}")
         if not s:
             s = api("POST", "/v1/appScreenshotSets", {"data": {
                 "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
                 "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
-        for p in pngs:
-            upload("appScreenshots", {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": s["id"]}}}, p)
+        ids = [have.get(c) or upload("appScreenshots", {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": s["id"]}}}, p)
+               for p, c in zip(pngs, want)]
+        if stay:      # a new picture goes last: put them back in order
+            api("PATCH", f"/v1/appScreenshotSets/{s['id']}/relationships/appScreenshots", {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
+        return said
+
+    with ThreadPoolExecutor(4) as t:
+        for said in t.map(uno, sorted(p for p in (pathlib.Path(repo) / "store/screenshots/iphone").iterdir() if p.is_dir())):
+            print(said, flush=True)
 
 
 def captura_compra(bundle, product, png, replace=False):
