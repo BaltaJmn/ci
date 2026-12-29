@@ -30,7 +30,8 @@ store/play/feature/<locale>.png, store/screenshots/play/<locale>/*.png and, if i
 store/screenshots/tablet/<locale>/*.png. Purchases: compra.py,
 which gives a purchase the same price and texts in both stores.
 """
-import base64, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"
 UPLOAD = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/"
@@ -174,27 +175,32 @@ def _ficha(e, repo, imagenes=True):
         print(f"  {d.name}: textos")
     if not imagenes:
         return
-    call("DELETE", f"{e.url}/listings/{DEFAULT_LANGUAGE}/icon")
-    e.image(DEFAULT_LANGUAGE, "icon", store / "play/icon-512.png")
-    for png in sorted((store / "play/feature").glob("*.png")):
-        call("DELETE", f"{e.url}/listings/{png.stem}/featureGraphic")
-        e.image(png.stem, "featureGraphic", png)
-        print(f"  {png.stem}: gráfico de funciones")
-    for d in _dirs(store / "screenshots/play"):
-        pngs = sorted(d.glob("*.png"))
-        if pngs:
-            call("DELETE", f"{e.url}/listings/{d.name}/phoneScreenshots")
-            for png in pngs:
-                e.image(d.name, "phoneScreenshots", png)
-            print(f"  {d.name}: {len(pngs)} capturas")
-    # Tablets (10"): the same, when the app has screenshots/tablet/<language>/.
-    for d in _dirs(store / "screenshots/tablet"):
-        pngs = sorted(d.glob("*.png"))
-        if pngs:
-            call("DELETE", f"{e.url}/listings/{d.name}/tenInchScreenshots")
-            for png in pngs:
-                e.image(d.name, "tenInchScreenshots", png)
-            print(f"  {d.name}: {len(pngs)} capturas de tablet")
+    # Only what changed goes up, six sets at a time (29-12-2026: 40 of them took twenty minutes one by one), and the edit
+    # is not committed unless Play gives back the same pictures in the same order.
+    def dentro(j):
+        return [i["sha1"] for i in call("GET", f"{e.url}/listings/{j[0]}/{j[1]}").get("images", [])] == \
+               [hashlib.sha1(p.read_bytes()).hexdigest() for p in j[2]]
+
+    def poner(j):
+        idioma, clase, pngs = j
+        if dentro(j):
+            return f"  {idioma}: {clase}, ya estaba"
+        call("DELETE", f"{e.url}/listings/{idioma}/{clase}")
+        for png in pngs:
+            e.image(idioma, clase, png)
+        return f"  {idioma}: {clase}, {len(pngs)}"
+
+    # Tablets (10") too, when the app has screenshots/tablet/<language>/.
+    juegos = [(DEFAULT_LANGUAGE, "icon", [store / "play/icon-512.png"])]
+    juegos += [(png.stem, "featureGraphic", [png]) for png in sorted((store / "play/feature").glob("*.png"))]
+    juegos += [(d.name, clase, sorted(d.glob("*.png"))) for carpeta, clase in (("play", "phoneScreenshots"), ("tablet", "tenInchScreenshots"))
+               for d in _dirs(store / "screenshots" / carpeta) if any(d.glob("*.png"))]
+    with ThreadPoolExecutor(6) as hilos:
+        for dicho in hilos.map(poner, juegos):
+            print(dicho, flush=True)
+        malos = [j[:2] for j, bien in zip(juegos, hilos.map(dentro, juegos)) if not bien]
+    if malos:
+        raise SystemExit(f"Play no devuelve las mismas imagenes: {malos}")
 
 
 def ficha(package, repo, web, dry):
