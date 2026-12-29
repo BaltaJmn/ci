@@ -308,7 +308,8 @@ def error_play(m, url):
 def error_ios(m):
     # Apple takes one submission at a time; STATE_ERROR is one it has not settled yet
     if "ENTITY_STATE_INVALID" in m or "STATE_ERROR" in m:
-        return "espera", "Apple tiene otro envio abierto", NADA
+        print("  Apple:", " ".join(m.split())[:500])  # what it really was (29-12-2026: it was the screenshots, not a submission)
+        return "espera", "Apple tiene otro envio abierto o aun no ha asentado el cambio", NADA
     return "fallo", m[:200], CLAUDE
 
 
