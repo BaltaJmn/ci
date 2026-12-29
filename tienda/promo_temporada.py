@@ -30,6 +30,8 @@ def main():
         locs = {l["attributes"]["locale"]: l for l in a.get_all(f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")}
         for d in sorted(p for p in base.iterdir() if p.is_dir()):
             f = d / "promo.txt"
+            if not f.exists():  # Allocute, Exertional y Lapmend lo llaman asi
+                f = d / "promotional_text.txt"
             loc = a.asc_locale(d.name)
             if not f.exists() or loc not in locs:
                 print(f"  {d.name}: sin fichero o sin idioma en la tienda, salto")
