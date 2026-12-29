@@ -85,7 +85,8 @@ def apple(bundle, cual, precios, dry, start, fija):
     if dry or not c:
         return
     if k == "subscriptions":
-        assert not later, f"{nombre}: ya hay cambios programados; esperar a que entren"
+        # A run cut halfway goes on where it stopped; a country with another price on its way waits for it.
+        assert not c.keys() & later.keys(), f"{nombre}: ya hay otros cambios programados; esperar a que entren"
         venta = estado == "APPROVED"
         for t, (v, p) in c.items():
             A.api("POST", "/v1/subscriptionPrices", {"data": {"type": "subscriptionPrices",
