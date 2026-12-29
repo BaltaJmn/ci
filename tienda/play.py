@@ -157,20 +157,30 @@ def estado(package):
         call("DELETE", url)
 
 
-def _ficha(e, repo, imagenes=True):
-    """The repo's listing into an open edit: texts and, with `imagenes`, icon, graphics and screenshots."""
+def _ficha(e, repo, imagenes=True, rama=None):
+    """The repo's listing into an open edit: texts and, with `imagenes`, icon, graphics and screenshots.
+    `rama`: the train brings a tag's listing, older than what was put by hand since (29-12-2026: Chroma's title went back
+    to the old one); a text of the store that is already the one in `rama` stays."""
     store = pathlib.Path(repo) / "store"
+
+    def texto(f, vivo):
+        # resolve: es-419 is made of links to es-ES, and git would give the path instead of the text
+        nuevo = rama and subprocess.run(["git", "-C", str(repo), "show", f"{rama}:store/{f.resolve().relative_to(store.resolve())}"],
+                                        capture_output=True, text=True).stdout.strip()
+        return vivo if vivo and vivo == nuevo else _read(f)
+
     puesta = {l["language"]: l for l in call("GET", f"{e.url}/listings").get("listings", [])}
     for d in _dirs(store / "listings"):
-        corta, larga, viva = _read(d / "short.txt"), _read(d / "full.txt"), puesta.get(d.name, {})
+        viva = puesta.get(d.name, {})
         hay = viva.get("shortDescription")
+        corta, larga = texto(d / "short.txt", hay), texto(d / "full.txt", viva.get("fullDescription"))
         # A season's text in the store stays: temporada.py puts it and takes it away. Every train of December 2026 erased it.
         # The title is never seasonal: it goes up (28-12-2026). ponytail: a change of full.txt in the middle of a season waits for its end
         if hay != corta and hay in [_read(t) for t in store.glob(f"temporada/*/{d.name}/short.txt")]:
             print(f"  {d.name}: de temporada, solo cambia el titulo")
             corta, larga = hay, viva.get("fullDescription", larga)
         call("PUT", f"{e.url}/listings/{d.name}", {
-            "language": d.name, "title": _read(d / "title.txt"),
+            "language": d.name, "title": texto(d / "title.txt", viva.get("title")),
             "shortDescription": corta, "fullDescription": larga})
         print(f"  {d.name}: textos")
     if not imagenes:
@@ -235,8 +245,8 @@ def aab(package, path, track, notes, status="completed", dry=False, ficha_de=Non
                 raise
             vc = int(m.group(1))
         print(f"  AAB {'a validar, sin publicar' if dry else 'subido'}: versionCode {vc}")
-        if ficha_de:  # production only: see the header
-            _ficha(e, ficha_de, imagenes)
+        if ficha_de:  # production only, from the train: see the header
+            _ficha(e, ficha_de, imagenes, "origin/main")
         notes = _notas(e, notes)
         call("PUT", f"{e.url}/tracks/{track}", {"track": track, "releases": [
             {"versionCodes": [str(vc)], "status": status, "releaseNotes": notes}]})

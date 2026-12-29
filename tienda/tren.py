@@ -397,8 +397,10 @@ def resumen_log(log):
 
 def subir_play(repo, paquete, aab, carpeta, base, dry):
     """The bundle to production at 100 %, with its notes and the listing in the same edit (play.py); images only
-    if they changed since `base`, the tag production has. The commit never cancels a review. Dry, Play validates."""
-    imagenes = not base or cambia(repo, base, "HEAD", *IMAGENES_PLAY)
+    if they changed since `base`, the tag production has, and nobody renewed them after this tag (by hand they go up the
+    same day). The commit never cancels a review. Dry, Play validates."""
+    imagenes = (not base or cambia(repo, base, "HEAD", *IMAGENES_PLAY)) and \
+        not git(repo, "diff", "--name-only", "HEAD...origin/main", "--", *IMAGENES_PLAY)
     play.aab(paquete, str(aab), "production", os.path.join(repo, carpeta), dry=dry, ficha_de=repo, imagenes=imagenes)
 
 
@@ -1034,10 +1036,19 @@ def prueba():
         for puesto["es"], sale in (("fiesta", False), ("normal", True), ("otra cosa", True)):
             mandado.clear()
             play._ficha(type("E", (), {"url": ""}), d, imagenes=False)
-            assert bool(mandado) == sale, puesto
+            assert (mandado[0]["title"], mandado[0]["shortDescription"]) == ("T", "normal" if sale else "fiesta"), puesto
             mandado.clear()
             appstore.ficha("b", d, True)
             assert ("promotionalText" in mandado[0]) == sale, puesto
+        # Nor a title put by hand after the tag, the one main already has
+        for paso_git in (("init", "-q"), ("add", "-A"), (*QUIEN, "commit", "-qm", "x"), ("update-ref", "refs/remotes/origin/main", "HEAD")):
+            git(d, *paso_git)
+        pathlib.Path(d, "store/listings/es/title.txt").write_text("de la etiqueta", encoding="utf-8")
+        for titulo, queda in (("T", "T"), ("de antes", "de la etiqueta")):
+            play.call = lambda m, u, cuerpo=None: mandado.append(cuerpo) if m == "PUT" else {"listings": [{"language": "es", "title": titulo}]}
+            mandado.clear()
+            play._ficha(type("E", (), {"url": ""}), d, False, "origin/main")
+            assert mandado[0]["title"] == queda, titulo
         play.call, appstore.app_of, appstore.editable, appstore.get_all, appstore._upsert = antes
     print("prueba: todo bien")
 
