@@ -135,6 +135,7 @@ Actions. Leen las credenciales del entorno en CI y del Llavero y `~/keys` en el 
 | `compra.py --suscripcion <paquete> <suscripción Play> <producto Apple> <precio> <compra vitalicia> <traducciones.json> [--dry]` | La suscripción mensual en las dos tiendas: grupo Pro y precios por territorio en Apple, plan base `monthly` en Play, textos en todos los idiomas. Se puede repetir: completa lo que falte |
 | `revenuecat.py suscripcion <app> <paquete> <producto Play> <plan base>` | Productos en las dos apps de RevenueCat, unidos a `pro` y al paquete `$rc_monthly` de `default` |
 | `compras_android.py <repo> ...` | Solo lee: si una compra en Android funcionaría (productos activos en Play, que desbloquean `pro`, y la cuenta de Google puesta en RevenueCat). Antes de pedir producción |
+| `seguridad_datos.py <app>...\|todas [--dry]` | El formulario "Seguridad de los datos" de Play, entero, por la API: la tabla con lo que declara cada app y por qué |
 | `testflight.sh <repo> [fichero de versión]` | Lo mismo que `ios-testflight-release.yml`, desde el Mac, cuando Actions no puede |
 
 ## Lo que no está aquí, y por qué
