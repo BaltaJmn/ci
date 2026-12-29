@@ -7,7 +7,7 @@ Why and how much: gk/plan/apps/ronda-final-2026-12-29.md.
     zonas.py [--dry] [--fija] [--desde=YYYY-MM-DD] apple|play app:producto=4.99/2.99/1.99 ...
 
 app: the end of the bundle. producto: mes, ano, vida, oferta, or the end of the product id. It only goes up, unless --fija.
-In the App Store a subscription on sale changes from tomorrow (--desde); the one-time purchases and Google Play, at once.
+In the App Store a subscription on sale changes from tomorrow, or the day after if it is past 16:00 (--desde); the one-time purchases and Google Play, at once.
 """
 import datetime as dt, json, pathlib, sys
 
@@ -21,6 +21,11 @@ PLAY = {"mes": "pro_monthly", "ano": "pro_yearly"} | ALIAS
 VISTA = "USA DEU ESP JPN BRA MEX COL TUR IND".split()
 CACHE = pathlib.Path.home() / ".cache/zonas"
 MONEDA = {}      # Apple's currency in each territory, filled by quiere()
+
+
+def manana(ahora=None):
+    """The first day Apple takes as future: it counts them in Japan, so from 16:00 here tomorrow no longer is (29-12-2026, a 409)."""
+    return (ahora or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone(dt.timedelta(hours=9))).date() + dt.timedelta(days=1)
 
 
 def zona(t):
@@ -141,6 +146,7 @@ def play(bundle, cual, precios, dry, fija):
 if __name__ == "__main__":
     if sys.argv[1:] == ["probar"]:
         assert [zona(t) for t in ("USA", "ESP", "BRA")] == [0, 1, 2]
+        assert [str(manana(dt.datetime(2026, 12, 29, h, tzinfo=dt.timezone.utc))) for h in (14, 15)] == ["2026-12-30", "2026-12-31"]
         n, w = {"USA": (1.99, 0), "BRA": (12.9, 0), "ESP": (2.99, 0)}, {"USA": (4.99, 1), "BRA": (9.9, 1), "ESP": (2.99, 1)}
         assert set(cambian(n, w, False)) == {"USA"} and set(cambian(n, w, True)) == {"USA", "BRA"}
         sys.exit(print("bien"))
@@ -148,7 +154,7 @@ if __name__ == "__main__":
     raras = [x for x in sys.argv[1:] if x.startswith("--") and x not in ("--dry", "--fija") and not x.startswith("--desde=")]
     if raras or len(a) < 2 or a[0] not in ("apple", "play"):
         sys.exit(__doc__)
-    start = next((x[8:] for x in sys.argv if x.startswith("--desde=")), (dt.date.today() + dt.timedelta(days=1)).isoformat())
+    start = next((x[8:] for x in sys.argv if x.startswith("--desde=")), manana().isoformat())
     for x in a[1:]:
         que, p = x.split("=")
         app, cual = que.split(":")
