@@ -61,8 +61,8 @@ APPS = {
         "PSL_PURCHASE_HISTORY": ((F, A), ()), "PSL_DEVICE_ID": ((F, A, X), ()), "PSL_USER_INTERACTION": ((F, A), ()), "PSL_APPROX_LOCATION": ((A,), ()),
         "PSL_NAME": ((F,), (), OPCIONAL), "PSL_CONTACTS": ((F,), (), OPCIONAL), "PSL_OTHER_MESSAGES": ((F,), ()),
         "PSL_USER_GENERATED_CONTENT": ((F, A), (), OPCIONAL), "PSL_IN_APP_SEARCH_HISTORY": ((F,), (), OPCIONAL)}},
-    "noventa": {"borrado": "https://noventa.baltajmn.dev/privacy/#borrar", "tipos": {  # only its track, which is optional: number, days done, country, last opening
-        "PSL_USER_ACCOUNT": ((F,), (), OPCIONAL), "PSL_FITNESS": ((F,), (), OPCIONAL),
+    "noventa": {"borrado": "https://noventa.baltajmn.dev/privacy/#borrar", "tipos": {  # only its track, which is optional: number, random id, days done, country, last opening
+        "PSL_DEVICE_ID": ((F,), (), OPCIONAL), "PSL_USER_ACCOUNT": ((F,), (), OPCIONAL), "PSL_FITNESS": ((F,), (), OPCIONAL),
         "PSL_OTHER_PERSONAL": ((F,), (), OPCIONAL), "PSL_OTHER_APP_ACTIVITY": ((F,), (), OPCIONAL)}},
 }
 
